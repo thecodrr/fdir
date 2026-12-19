@@ -1,6 +1,6 @@
 import type { Stats } from "fs";
 import { WalkerState, Options } from "../../types";
-import { dirname } from "path";
+import { dirname, sep } from "path";
 
 export type ResolveSymlinkFunction = (
   path: string,
@@ -79,13 +79,18 @@ function isRecursive(path: string, resolved: string, state: WalkerState) {
     const isSameRoot =
       !!resolvedPath &&
       (resolvedPath === resolved ||
-        resolvedPath.startsWith(resolved) ||
-        resolved.startsWith(resolvedPath));
+        isPathPrefix(resolved, resolvedPath) ||
+        isPathPrefix(resolvedPath, resolved));
     if (isSameRoot) depth++;
     else parent = dirname(parent);
   }
   state.symlinks.set(path, resolved);
   return depth > 1;
+}
+
+function isPathPrefix(parent: string, child: string) {
+  const prefix = parent.endsWith(sep) ? parent : parent + sep;
+  return child.startsWith(prefix);
 }
 
 function isRecursiveUsingRealPaths(resolved: string, state: WalkerState) {
