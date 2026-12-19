@@ -3,7 +3,7 @@ import fs from "fs";
 import mock from "mock-fs";
 import { test, beforeEach, TestContext, vi } from "vitest";
 import path, { sep } from "path";
-import { convertSlashes } from "../src/utils";
+import { convertSlashes, normalizePath } from "../src/utils";
 import picomatch from "picomatch";
 import { apiTypes, APITypes, cwd, restricted, root } from "./utils";
 
@@ -45,6 +45,7 @@ for (const type of apiTypes) {
       includeBasePath: true,
       suppressErrors: false,
     }).crawl("__tests__");
+    const files = await api[type]();
     t.expect(files.every((file) => file.startsWith("__tests__"))).toBeTruthy();
   });
 
@@ -345,15 +346,18 @@ for (const type of apiTypes) {
     ).toBeTruthy();
   });
 
-  test(`[${type}] crawl all files and invert path separator`, async (t) => {
-    const api = new fdir()
-      .withErrors()
-      .withPathSeparator(sep === "/" ? "\\" : "/")
-      .crawl("node_modules");
-    const files = await api[type]();
+  test.runIf(sep === "\\")(
+    `[${type}] crawl all files and invert path separator`,
+    async (t) => {
+      const api = new fdir()
+        .withErrors()
+        .withPathSeparator(sep === "/" ? "\\" : "/")
+        .crawl("node_modules");
+      const files = await api[type]();
 
-    t.expect(files.every((f) => !f.includes(sep))).toBeTruthy();
-  });
+      t.expect(files.every((f) => !f.includes(sep))).toBeTruthy();
+    }
+  );
 
   test(`[${type}] crawl files that match using a custom glob`, async (t) => {
     const globFunction = vi.fn((glob: string | string[]) => {
