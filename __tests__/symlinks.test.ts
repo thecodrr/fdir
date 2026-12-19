@@ -116,11 +116,28 @@ const fsWithSymlinkInRootDir = {
   }),
 };
 
+const fsWithPrefixSiblingSymlinks = {
+  "/prefix/foo": {
+    inner: mock.symlink({
+      path: resolveSymlinkRoot("/prefix/foobar"),
+    }),
+  },
+  "/prefix/foobar": {
+    "file-1": "file contents",
+  },
+  "/prefix-root": {
+    link: mock.symlink({
+      path: resolveSymlinkRoot("/prefix/foo"),
+    }),
+  },
+};
+
 const mockFs = {
   ...fsWithRelativeSymlinks,
   ...fsWithRecursiveSymlinks,
   ...fsWithRecursiveRelativeSymlinks,
   ...fsWithSymlinkInRootDir,
+  ...fsWithPrefixSiblingSymlinks,
 
   "/sym/linked": {
     "file-1": "file contents",
@@ -313,6 +330,17 @@ for (const type of apiTypes) {
           "/some/dir/dirSymlink/file-excluded-1",
           "/some/dir/fileSymlink",
         ])
+      );
+    });
+
+    test(`resolve symlinks to sibling with shared name prefix (real paths: false)`, async (t) => {
+      const api = new fdir()
+        .withErrors()
+        .withSymlinks({ resolvePaths: false })
+        .crawl("/prefix-root");
+      const files = await api[type]();
+      t.expect(files.sort()).toStrictEqual(
+        normalize(["/prefix-root/link/inner/file-1"])
       );
     });
 
